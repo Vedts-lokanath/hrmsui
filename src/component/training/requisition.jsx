@@ -742,8 +742,16 @@ const Requisition = () => {
                 }
             </div>
 
-            <div className="mt-3 medium text-danger text-start px-3 fw-semibold fst-italic">
-               Note: A hard copy of the requisition, once approved by AD_HRT, shall be forwarded to the HRT Office for further processing.
+            <div className="m-3 p-3 bg-light border-start border-danger border-4 rounded-2 text-start">
+                <p className="text-danger fw-bold mb-1 medium text-uppercase">Note</p>
+                <ul className="mb-0 ps-3 text-dark medium">
+                    <li className="mb-1">
+                        A hard copy of the requisition, once approved by <strong>AD_HRT</strong>, shall be forwarded to the <strong>HRT Office</strong> for further processing.
+                    </li>
+                    <li>
+                        For paid requisitions, upload the required documents (<strong>ECS, blank cancelled cheque, PAN card, and brochure</strong>) before forwarding to the <strong>DH</strong>.
+                    </li>
+                </ul>
             </div>
 
             {showModal &&
