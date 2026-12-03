@@ -306,6 +306,14 @@ const RequisitionPreview = ({ reqData, setShowModal }) => {
                                                     {reqData.isConfirmed === "N" && (
                                                         <p className="rp-remark">{reqData?.confirmationRemarks || "-"}</p>
                                                     )}
+
+                                                    {reqData.fileConfirm && (
+                                                        <div className="mt-2">
+                                                            <FileChip label="Confirmation Attachment" fileName={reqData.fileConfirm}
+                                                                onClick={() => handleDownload(reqData.requisitionId, reqData.fileConfirm)} />
+                                                        </div>
+                                                    )}
+
                                                 </div>
                                             )}
                                             {reqData.isAttend && (

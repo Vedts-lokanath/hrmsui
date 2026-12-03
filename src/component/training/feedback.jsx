@@ -19,6 +19,7 @@ const Feedback = () => {
     const [editData, setEditData] = useState(null);
     const [certificateFile, setCertificateFile] = useState(null);
     const [invoiceFile, setInvoiceFile] = useState(null);
+    const empId = localStorage.getItem("empId");
 
 
     useEffect(() => {
@@ -132,6 +133,7 @@ const Feedback = () => {
                 participantId: item?.initiatingOfficer || editData?.participantId,
                 certificateFile,
                 invoiceFile,
+                acceptedBy: empId,
             };
 
             const confirm = await AlertConfirmation({ title: "Are you sure to submit!", message: '' });

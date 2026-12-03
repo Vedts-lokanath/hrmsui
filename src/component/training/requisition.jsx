@@ -262,7 +262,8 @@ const Requisition = () => {
                                 )}
 
                                 {Number(item.initiatingOfficer) === Number(empId) &&
-                                    !feedbackExists && (item.status === "CO" || item.status === "FA") && (
+                                    !feedbackExists && ["CO", "FA", "CM"].includes(item.status) &&
+                                    item.isConfirmed === "Y" && (
                                         <button
                                             className="btn btn-sm btn-secondary me-2"
                                             onClick={() => handleFeedbackClick(item)}
@@ -287,7 +288,7 @@ const Requisition = () => {
                                             <FaUserCheck className="fs-6" />
                                         </button>
                                     )}
-                                {["CO", "FA"].includes(item.status) &&
+                                {["CO", "FA", "CM"].includes(item.status) &&
                                     (item.isConfirmed === "Y") &&
                                     (item.isAttend === "N" || item.isAttend === null) &&
                                     ["ROLE_SA_HRT", "ROLE_ADMIN"].includes(roleName) &&
@@ -569,10 +570,11 @@ const Requisition = () => {
 
     const handleSubmit = async (values, { setSubmitting }) => {
         const dto = {
-            confirmRemarks: values.remarks,
+            confirmRemarks: values.remarks || null,
             requisitionId: reqData?.requisitionId,
             isConfirmed: values.confirmation === "Confirmed" ? "Y" : "N",
             multipartFileBrochure: values.file || null,
+            actionBy: empId
         };
         const confirm = await AlertConfirmation({ title: "Are you sure to submit!", message: '' });
         if (!confirm) {
@@ -605,6 +607,7 @@ const Requisition = () => {
             attendRemarks: values.remarks,
             requisitionId: reqData?.requisitionId,
             isAttend: values.attendance === "Attended" ? "Y" : "N",
+            actionBy: empId,
         };
         const confirm = await AlertConfirmation({ title: "Are you sure to submit!", message: '' });
         if (!confirm) {

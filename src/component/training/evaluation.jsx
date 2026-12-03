@@ -167,7 +167,7 @@ const Evaluation = () => {
 
     (requisitionList || [])
         .filter(r => {
-            const isValidStatus = (r.status === "CO" || r.status === "FA" || r.status === "PA") && r.isAttend === "Y";
+            const isValidStatus = (["CO", "FA", "PA", "AT"].includes(r.status)) && r.isAttend === "Y";
             if (!isValidStatus) return false;
 
             if (labCode === "CAIR" && r.fromDate) {
