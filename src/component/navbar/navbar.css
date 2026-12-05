@@ -20,7 +20,7 @@
 
 .dropdown-menu-notification {
     cursor: pointer !important;
-    max-height: 350;
+    max-height: 400px;
     overflow-y: auto;
     overflow-x: hidden;
     white-space: nowrap;

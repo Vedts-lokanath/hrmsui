@@ -229,7 +229,7 @@ const MandatoryTraining = () => {
                             )}
 
                         {Number(item.initiatingOfficer) === Number(empId) &&
-                            !feedbackExists && (item.isAttend === "Y" && item.status === "PA") && (
+                            !feedbackExists && (item.isAttend === "Y" && ["PA","AT"].includes(item.status)) && (
                                 <button
                                     className="btn btn-sm btn-secondary me-2"
                                     onClick={() => handleFeedbackClick(item)}
