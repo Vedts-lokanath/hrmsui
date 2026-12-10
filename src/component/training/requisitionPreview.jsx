@@ -1,6 +1,7 @@
 import Swal from "sweetalert2";
 import { courseBrochureFileDownload, reqFileDownload } from "../../service/training.service";
 import { format } from "date-fns";
+import { getRequisitionStatusLabel } from "./requisitionStatus";
 import "./RequisitionPreview.css";
 
 // ---- tiny inline icon set (no extra dependency) ----------------------------
@@ -57,6 +58,7 @@ const Section = ({ icon, title, children, className = "" }) => (
 );
 
 const RequisitionPreview = ({ reqData, setShowModal }) => {
+    const statusLabel = getRequisitionStatusLabel(reqData);
 
     const handleDownload = async (reqId, file) => {
         if (!file) return;
@@ -139,6 +141,18 @@ const RequisitionPreview = ({ reqData, setShowModal }) => {
                         </div>
 
                         <div className="modal-body rp-body">
+
+                            {(statusLabel || reqData?.withdrawRemarks) && (
+                                <div className="rp-disposition">
+                                    {statusLabel && <strong className="rp-disposition__status">{statusLabel}</strong>}
+                                    {reqData?.withdrawRemarks && (
+                                        <div className="rp-disposition__remark">
+                                            <span className="rp-kv__label">Withdrawal Remarks</span>
+                                            <p className="rp-prose">{reqData.withdrawRemarks}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {/* ---- at a glance strip ---- */}
                             <div className="rp-stats">

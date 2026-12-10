@@ -1,10 +1,12 @@
 import { format } from "date-fns";
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
+import { getRequisitionStatusLabel } from "../training/requisitionStatus";
 
 pdfMake.vfs = pdfFonts.vfs;
 
 export const RequisitionPrint = (reqData, labData) => {
+    const statusLabel = getRequisitionStatusLabel(reqData);
 
     const formatDateTime = (date) => {
         if (!date) return "";
@@ -62,6 +64,16 @@ export const RequisitionPrint = (reqData, labData) => {
     const docDefinition = {
         pageSize: "A4",
         pageMargins: [35, 120, 40, 60],
+        ...(statusLabel && {
+            watermark: {
+                text: statusLabel.toUpperCase(),
+                color: "#b42318",
+                opacity: 0.16,
+                bold: true,
+                fontSize: 100,
+                italics: false,
+            },
+        }),
 
         header: function (currentPage, pageCount) {
             return {

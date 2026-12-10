@@ -103,6 +103,32 @@
     text-align: left;
 }
 
+.rp-disposition {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border: 1px solid #f0c7c5;
+    border-radius: var(--rp-radius-sm);
+    background: var(--rp-danger-tint);
+}
+
+.rp-disposition__status {
+    color: var(--rp-danger);
+    font-size: 13px;
+    text-transform: uppercase;
+}
+
+.rp-disposition__remark {
+    flex: 1 1 260px;
+}
+
+.rp-disposition__remark .rp-kv__label {
+    margin-bottom: 3px;
+}
+
 /* ---- stats strip ---- */
 .rp-stats {
     display: grid;

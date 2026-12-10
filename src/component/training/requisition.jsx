@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Datatable from "../../datatable/Datatable";
 import { useLocation, useNavigate } from "react-router-dom";
-import { addReqAttendance, addReqConfirmation, forwardRequisition, getFeedbackList, getFeedbackListByDateRange, getLabMasterData, getRequisitionPrint, getRequisitions, revokeRequisition } from "../../service/training.service";
+import { addReqAttendance, addReqConfirmation, forwardRequisition, getFeedbackList, getFeedbackListByDateRange, getLabMasterData, getRequisitionPrint, getRequisitions, revokeRequisition, withdrawRequisition } from "../../service/training.service";
 import Swal from "sweetalert2";
 import { format } from "date-fns";
 import { Tooltip } from "react-tooltip";
@@ -17,6 +17,8 @@ import Select from "react-select";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 import { generateFinancialYears, getDefaultFinancialYear } from "../utils/financialYearUtils";
+import { TbTransferOut } from "react-icons/tb";
+
 
 
 export const financialYearOptions = generateFinancialYears();
@@ -40,6 +42,7 @@ const Requisition = () => {
     const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [showAttendModal, setShowAttendModal] = useState(false);
+    const [showWithdrawModal, setShowWithdrawModal] = useState(false);
 
     const [selectedYearOption, setSelectedYearOption] = useState(() => getDefaultFinancialYear(financialYearOptions));
 
@@ -305,6 +308,20 @@ const Requisition = () => {
                                             <FaUsersLine className="fs-6" />
                                         </button>
                                     )}
+
+                                {["CO", "FA", "CM"].includes(item.status) &&
+                                    ["ROLE_SA_HRT", "ROLE_ADMIN"].includes(roleName) && (
+                                        <button
+                                            className="btn btn-sm btn-danger me-2"
+                                            onClick={() => handleWithdraw(item)}
+                                            data-tooltip-id="Tooltip"
+                                            data-tooltip-content="Withdraw"
+                                            data-tooltip-place="top"
+                                        >
+                                            <TbTransferOut className="fs-6" />
+                                        </button>
+                                    )}
+
                             </>
                         }
 
@@ -322,6 +339,57 @@ const Requisition = () => {
                 )
             };
         });
+    };
+
+    const handleWithdraw = (item) => {
+        setShowReqData(item);
+        setShowWithdrawModal(true);
+    };
+
+    const handleWithdrawClose = () => {
+        setShowWithdrawModal(false);
+        setShowReqData(null);
+    };
+
+    const withdrawSchema = Yup.object({
+        reasonStatus: Yup.string().required("Please select a withdrawal reason"),
+        remark: Yup.string()
+            .trim()
+            .required("Remarks are required")
+            .max(1000, "Remarks cannot exceed 1000 characters"),
+    });
+
+    const handleWithdrawSubmit = async (values, { setSubmitting }) => {
+        const dto = {
+            requisitionId: reqData?.requisitionId,
+            status: values.reasonStatus,
+            remarks: values.remark.trim(),
+            actionBy: empId,
+        };
+
+        const confirm = await AlertConfirmation({ title: "Are you sure to withdraw!", message: '' });
+        if (!confirm) return;
+
+        try {
+            const response = await withdrawRequisition(dto);
+            if (response && response.success) {
+                Swal.fire({
+                    title: "Success",
+                    text: response.message,
+                    icon: "success",
+                    showConfirmButton: false,
+                    timer: 2000,
+                });
+                handleWithdrawClose();
+                fetchRequisitions(selectedEmployeeId, selectedYearOption);
+            } else {
+                Swal.fire("Warning", response?.message || "Unable to withdraw requisition.", "warning");
+                setSubmitting(false);
+            }
+        } catch (error) {
+            Swal.fire("Warning", handleApiError(error), "warning");
+            setSubmitting(false);
+        }
     };
 
     const handleConfirm = (item) => {
@@ -396,7 +464,7 @@ const Requisition = () => {
         const feedbackMissing = [];
 
         requisitionList
-            .filter(item => ["CO", "FA"].includes(item.status))
+            .filter(item => ["CO", "FA", "CM"].includes(item.status))
             .forEach(item => {
                 if (Number(item.initiatingOfficer) !== Number(empId)) return;
 
@@ -763,6 +831,106 @@ const Requisition = () => {
                     setShowModal={setShowModal}
                 />
             }
+
+            {showWithdrawModal && (
+                <>
+                    <div className="modal-backdrop show custom-backdrop" onClick={handleWithdrawClose}></div>
+                    <div className="modal fade show d-block" tabIndex="-1">
+                        <div className="modal-dialog modal-lg">
+                            <div className="modal-content">
+                                <div className="modal-header custom-modal-header">
+                                    <h5 className="modal-title">Withdraw Requisition: {reqData?.requisitionNumber}</h5>
+                                    <button
+                                        type="button"
+                                        className="btn-close"
+                                        onClick={handleWithdrawClose}
+                                    ></button>
+                                </div>
+                                <div className="modal-body p-4">
+                                    <div className="card border-0 bg-light-subtle rounded-3 p-3 mb-4 shadow-sm border-start border-4 border-danger">
+                                        <div className="row g-3 text-start">
+                                            <div className="col-12 col-md-6">
+                                                <span className="text-muted d-block small text-uppercase fw-semibold">Requisition No</span>
+                                                <span className="fw-semibold">{reqData?.requisitionNumber || "N/A"}</span>
+                                            </div>
+                                            <div className="col-12 col-md-6">
+                                                <span className="text-muted d-block small text-uppercase fw-semibold">Course</span>
+                                                <span className="fw-semibold">{reqData?.courseName || "N/A"}</span>
+                                            </div>
+                                            <div className="col-12 col-md-6">
+                                                <span className="text-muted d-block small text-uppercase fw-semibold">From Date</span>
+                                                <span className="fw-semibold">{reqData?.fromDate ? format(new Date(reqData.fromDate), "dd-MM-yyyy") : "N/A"}</span>
+                                            </div>
+                                            <div className="col-12 col-md-6">
+                                                <span className="text-muted d-block small text-uppercase fw-semibold">To Date</span>
+                                                <span className="fw-semibold">{reqData?.toDate ? format(new Date(reqData.toDate), "dd-MM-yyyy") : "N/A"}</span>
+                                            </div>
+                                            <div className="col-12 col-md-6">
+                                                <span className="text-muted d-block small text-uppercase fw-semibold">Participant</span>
+                                                <span className="fw-semibold">{[reqData?.initiatingOfficerName, reqData?.empDesigName].filter(Boolean).join(", ") || "N/A"}</span>
+                                            </div>
+
+                                            <div className="col-12 col-md-6">
+                                                <span className="text-muted d-block small text-uppercase fw-semibold">Organizer</span>
+                                                <span className="fw-semibold">{reqData?.organizer || "N/A"}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <Formik
+                                        initialValues={{ reasonStatus: "", remark: "" }}
+                                        validationSchema={withdrawSchema}
+                                        onSubmit={handleWithdrawSubmit}
+                                    >
+                                        {({ values, isSubmitting }) => (
+                                            <Form autoComplete="off" className="d-flex flex-column gap-3 text-start">
+                                                <div>
+                                                    <label htmlFor="reasonStatus" className="form-label fw-semibold">
+                                                        Withdrawal Reason <span className="text-danger">*</span>
+                                                    </label>
+                                                    <Field as="select" name="reasonStatus" id="reasonStatus" className="form-select">
+                                                        <option value="">Select a reason</option>
+                                                        <option value="CC">Course got cancelled</option>
+                                                        <option value="PO">Postponed by organizer</option>
+                                                        <option value="CW">Individual withdrawn</option>
+                                                    </Field>
+                                                    <ErrorMessage name="reasonStatus" component="div" className="text-danger small mt-1" />
+                                                </div>
+                                                <div>
+                                                    <label htmlFor="remark" className="form-label fw-semibold">
+                                                        Remarks <span className="text-danger">*</span>
+                                                    </label>
+                                                    <Field
+                                                        as="textarea"
+                                                        name="remark"
+                                                        id="remark"
+                                                        rows="4"
+                                                        maxLength={1000}
+                                                        className="form-control"
+                                                        placeholder="Enter remarks (up to 1000 characters)"
+                                                    />
+                                                    <div className="d-flex justify-content-between">
+                                                        <ErrorMessage name="remark" component="div" className="text-danger small mt-1" />
+                                                        <span className="text-muted small ms-auto">{values.remark.length}/1000</span>
+                                                    </div>
+                                                </div>
+                                                <div className="d-flex align-items-center justify-content-center mt-2 pt-3 border-top">
+                                                    <button type="submit" className="submit" disabled={isSubmitting}>
+                                                        {isSubmitting ? "Submitting..." : "Submit"}
+                                                    </button>
+                                                    <button type="button" className="back" onClick={handleWithdrawClose} disabled={isSubmitting}>
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            </Form>
+                                        )}
+                                    </Formik>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </>
+            )}
 
             {showConfirmModal && (
                 <>

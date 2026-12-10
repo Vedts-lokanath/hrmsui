@@ -334,6 +334,15 @@ export const revokeRequisition = async (data) => {
     }
 };
 
+export const withdrawRequisition = async (data) => {
+    try {
+        return (await axios.post(`${API_URL}api/training/withdraw-req`, data, { headers: { 'Content-Type': 'application/json', ...authHeader() } })).data;
+    } catch (error) {
+        console.error('Error occurred in withdrawRequisition():', error);
+        throw error;
+    }
+};
+
 export const recommendRequisition = async (data) => {
     try {
         return (await axios.post(`${API_URL}api/training/recommend-req`, data, { headers: { 'Content-Type': 'application/json', ...authHeader() } })).data;
