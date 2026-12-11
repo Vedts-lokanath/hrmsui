@@ -87,10 +87,10 @@ export const getReportData = async (url) => {
     }
 };
 
-export const getDhEvaluationAlertCount = async (roleName, empId) => {
+export const getDhEvaluationAlertCount = async (roleName, empId, startDate, endDate) => {
     try {
         return (await axios.get(`${API_URL}api/dashboard/dh-evaluation-alert`, {
-            params: { roleName, empId },
+            params: { roleName, empId, startDate, endDate },
             headers: { 'Content-Type': 'application/json', ...authHeader() }
         })).data;
     } catch (error) {

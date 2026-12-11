@@ -586,20 +586,21 @@ const AdminDashboard = () => {
                 </div>
             )}
 
-            <DhEvaluationAlert />
+            <DhEvaluationAlert year={financialYear} />
         </div>
 
     );
 };
 
-const DhEvaluationAlert = () => {
+const DhEvaluationAlert = ({year}) => {
 
     const navigate = useNavigate();
     const roleName = localStorage.getItem("roleName");
     const empId = localStorage.getItem("empId");
-    
+
     const [alertRows, setAlertRows] = useState([]);
     const [isOpen, setIsOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState("");
     const [reloadKey, setReloadKey] = useState(0);
     const totalRequisitions = alertRows.reduce(
@@ -607,13 +608,20 @@ const DhEvaluationAlert = () => {
         0
     );
 
+
     useEffect(() => {
         if (!["ROLE_DH", "ROLE_GH"].includes(roleName)) return undefined;
 
         let isCurrent = true;
+        setAlertRows([]);
+        setError("");
+        setIsLoading(true);
+        setIsOpen(true);
+
         const fetchAlerts = async () => {
             try {
-                const response = await getDhEvaluationAlertCount(roleName, empId);
+                const { startDate, endDate } = getFinancialYearDates(year);
+                const response = await getDhEvaluationAlertCount(roleName, empId, startDate, endDate);
                 if (!response?.success || !Array.isArray(response.data)) {
                     throw new Error(response?.message || "Invalid evaluation alert response");
                 }
@@ -621,7 +629,6 @@ const DhEvaluationAlert = () => {
                 if (!isCurrent) return;
                 const rows = response.data.filter((item) => item && Number(item.requisitionCount) > 0);
                 setAlertRows(rows);
-                setError("");
                 setIsOpen(rows.length > 0);
             } catch (fetchError) {
                 console.error("Evaluation alert Error:", fetchError);
@@ -629,6 +636,8 @@ const DhEvaluationAlert = () => {
                 setAlertRows([]);
                 setError("Couldn't load evaluation alerts. Please try again.");
                 setIsOpen(true);
+            } finally {
+                if (isCurrent) setIsLoading(false);
             }
         };
 
@@ -636,15 +645,15 @@ const DhEvaluationAlert = () => {
         return () => {
             isCurrent = false;
         };
-    }, [roleName, empId, reloadKey]);
+    }, [roleName, empId, reloadKey, year]);
 
     useEffect(() => {
-        if (!isOpen) return undefined;
+        if (!isOpen || isLoading || error) return undefined;
         const timer = setTimeout(() => setIsOpen(false), 8000);
         return () => clearTimeout(timer);
-    }, [isOpen, alertRows, error]);
+    }, [isOpen, isLoading, alertRows, error]);
 
-    if (!["ROLE_DH", "ROLE_GH"].includes(roleName) || (!alertRows.length && !error)) {
+    if (!["ROLE_DH", "ROLE_GH"].includes(roleName) || (!isLoading && !alertRows.length && !error)) {
         return null;
     }
 
@@ -661,7 +670,7 @@ const DhEvaluationAlert = () => {
                             <FaBell aria-hidden="true" />
                             <div>
                                 <h2 id="evaluation-alert-title">Evaluation pending</h2>
-                                <p>Requisitions awaiting your evaluation</p>
+                                <p>Requisitions awaiting your evaluation for {year}</p>
                             </div>
                         </div>
                         <button
@@ -674,7 +683,11 @@ const DhEvaluationAlert = () => {
                         </button>
                     </header>
 
-                    {error ? (
+                    {isLoading ? (
+                        <div className="evaluation-alert-loading" role="status">
+                            <p>Loading evaluation alerts for {year}...</p>
+                        </div>
+                    ) : error ? (
                         <div className="evaluation-alert-error" role="alert">
                             <p>{error}</p>
                             <button type="button" onClick={() => setReloadKey((key) => key + 1)}>
